@@ -5,17 +5,17 @@
 const CACHE_NAME = 'adb-helper-v1';
 
 const PRECACHE_URLS = [
-  '/',
-  '/css/app.css',
-  '/js/api.js',
-  '/js/router.js',
-  '/js/pages/connect.js',
-  '/js/pages/apps.js',
-  '/js/pages/files.js',
-  '/js/pages/control.js',
-  '/js/pages/terminal.js',
-  '/js/pages/device.js',
-  '/manifest.json',
+  './',
+  'css/app.css',
+  'js/api.js',
+  'js/router.js',
+  'js/pages/connect.js',
+  'js/pages/apps.js',
+  'js/pages/files.js',
+  'js/pages/control.js',
+  'js/pages/terminal.js',
+  'js/pages/device.js',
+  'manifest.json',
 ];
 
 self.addEventListener('install', (event) => {
@@ -64,7 +64,7 @@ self.addEventListener('fetch', (event) => {
       })
       .catch(() => {
         // Offline fallback
-        return caches.match('/');
+        return caches.match('./');
       })
   );
 });

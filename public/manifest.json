@@ -2,7 +2,7 @@
   "name": "ADB助手",
   "short_name": "ADB助手",
   "description": "Android 设备管理工具箱 - 不用电脑开终端，手机上就能管理设备",
-  "start_url": "/",
+  "start_url": "./",
   "display": "standalone",
   "background_color": "#f8f7ff",
   "theme_color": "#7c3aed",

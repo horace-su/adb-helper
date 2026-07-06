@@ -6,14 +6,14 @@
   <meta name="theme-color" content="#7c3aed">
   <meta name="description" content="ADB助手 - Android 设备管理工具箱，不用电脑开终端敲命令，手机上就能管理设备">
   <title>ADB助手</title>
-  <link rel="manifest" href="/manifest.json">
-  <link rel="stylesheet" href="/css/app.css">
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="css/app.css">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🤖</text></svg>">
   <script>
     // Register Service Worker
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('/sw.js').catch(() => {});
+        navigator.serviceWorker.register('sw.js').catch(() => {});
       });
     }
   </script>
@@ -71,14 +71,14 @@
   <div class="toast-container" id="toast-container"></div>
 
   <!-- Scripts -->
-  <script src="/js/api.js"></script>
-  <script src="/js/router.js"></script>
-  <script src="/js/pages/connect.js"></script>
-  <script src="/js/pages/apps.js"></script>
-  <script src="/js/pages/files.js"></script>
-  <script src="/js/pages/control.js"></script>
-  <script src="/js/pages/terminal.js"></script>
-  <script src="/js/pages/device.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/router.js"></script>
+  <script src="js/pages/connect.js"></script>
+  <script src="js/pages/apps.js"></script>
+  <script src="js/pages/files.js"></script>
+  <script src="js/pages/control.js"></script>
+  <script src="js/pages/terminal.js"></script>
+  <script src="js/pages/device.js"></script>
   <script>
     // Global Toast function
     function showToast(message, type = 'info') {
