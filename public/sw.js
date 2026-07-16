@@ -2,12 +2,13 @@
  * ADB助手 - Service Worker
  * PWA 离线缓存支持
  */
-const CACHE_NAME = 'adb-helper-v1';
+const CACHE_NAME = 'adb-helper-v2';
 
 const PRECACHE_URLS = [
   './',
   'css/app.css',
   'js/api.js',
+  'js/webadb.js',
   'js/router.js',
   'js/pages/connect.js',
   'js/pages/apps.js',

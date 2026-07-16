@@ -50,6 +50,25 @@ open http://localhost:3000
 
 ya-webadb (Tango ADB) 通过 **Server Transport** 模式连接到系统 ADB Server (localhost:5037)，使用纯 TypeScript 实现 ADB 协议，无需 child_process 执行 adb 命令，更稳定、更可控。
 
+### 两种连接模式
+
+| 模式 | 传输 | 是否需要后端 | 适用 |
+|------|------|--------------|------|
+| **后端模式**（默认） | 浏览器 → Node → ADB Server (TCP 5037) | 需要（后端须挨着设备） | USB / 无线 / 配对，功能完整，可远程 |
+| **USB 直连**（WebUSB） | 浏览器 → `@yume-chan/adb-daemon-webusb` → 设备 adbd | 不需要 | 纯静态页（如 GitHub Pages）本机单机版演示 |
+
+USB 直连基于 Tango 的 **WebUSB Backend**，前端运行时从 esm.sh 动态加载模块（见 `public/js/webadb.js`），浏览器直接和设备 adbd 用 USB 通信。连接成功后，`webadb.js` 会拦截 `API.*` 调用：当操作的是当前直连设备时就地用 WebUSB 实现，返回结构与后端一致，各功能页无需改动。
+
+直连模式下已支持：设备信息、终端 shell、应用列表 / 卸载 / 安装 APK、文件浏览 / 新建 / 删除 / 上传、基础控制（按键 / 触控 / 输入文本）、截图。
+暂不支持：实时投屏（需 WebSocket 后端）、无线连接 / 配对（浏览器无法开任意 TCP）。
+
+约束：
+
+- 仅 Chromium 系浏览器（Chrome / Edge）；须 HTTPS 或 localhost；
+- USB 接口独占，若被本机 adb server 占用需先 `adb kill-server`；
+- 仅 USB，不支持网络 ADB（浏览器无法开任意 TCP）；
+- 首次需用户在浏览器 USB 选择框 + 设备上手动授权。
+
 ## API
 
 | 端点 | 方法 | 说明 |

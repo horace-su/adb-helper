@@ -16,7 +16,19 @@ function renderConnectPage(container) {
     </div>
 
     <div class="page-section">
-      <h3>USB ADB</h3>
+      <h3>USB 直连（浏览器 WebUSB）</h3>
+      <div class="connect-card">
+        <div class="icon">🔌</div>
+        <div class="info">
+          <div class="label">USB 直连 · 无需后端</div>
+          <div class="desc" id="webusb-status">浏览器直接连接 USB 设备，纯静态页也能用</div>
+        </div>
+        <div class="actions">
+          <button class="btn btn-primary btn-small" id="webusb-btn" onclick="connectWebUSB()">连接</button>
+        </div>
+      </div>
+
+      <h3 style="margin-top:16px;">USB ADB（经后端）</h3>
       <div class="connect-card">
         <div class="icon">📱</div>
         <div class="info">
@@ -98,6 +110,44 @@ function renderConnectPage(container) {
     }
   };
 
+  window.connectWebUSB = async () => {
+    const btn = document.getElementById('webusb-btn');
+    const status = document.getElementById('webusb-status');
+    if (!window.WebADB || !WebADB.supported) {
+      status.textContent = '当前浏览器不支持 WebUSB，请用 Chrome / Edge 并通过 HTTPS/localhost 访问';
+      status.style.color = 'var(--text-secondary)';
+      showToast('浏览器不支持 WebUSB', 'error');
+      return;
+    }
+    btn.disabled = true;
+    btn.textContent = '连接中…';
+    try {
+      const { serial, info } = await WebADB.connect();
+      status.textContent = `已直连 ${info?.model || serial}`;
+      status.style.color = 'var(--success)';
+      showToast('USB 直连成功: ' + serial, 'success');
+      await refreshFromAPI();
+    } catch (e) {
+      status.textContent = e.message || '连接失败';
+      status.style.color = 'var(--text-secondary)';
+      showToast('直连失败: ' + (e.message || '未知错误'), 'error');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '连接';
+    }
+  };
+
+  window.disconnectWebUSB = async () => {
+    await WebADB.disconnect();
+    const status = document.getElementById('webusb-status');
+    if (status) {
+      status.textContent = '浏览器直接连接 USB 设备，纯静态页也能用';
+      status.style.color = 'var(--text-secondary)';
+    }
+    showToast('已断开直连设备', 'info');
+    await refreshFromAPI();
+  };
+
   window.connectWiFi = async () => {
     const input = document.getElementById('wiFiHost');
     const val = input.value.trim();
@@ -156,10 +206,16 @@ function renderConnectPage(container) {
   };
 
   window.refreshFromAPI = async () => {
+    let devices = [];
     const result = await API.listDevices();
-    if (result.success) {
-      refreshDeviceList(result.devices);
+    if (result.success) devices = result.devices || [];
+
+    // 合并 WebUSB 直连设备（后端不存在时也能显示，纯静态页场景）
+    const webEntry = window.WebADB && WebADB.asDeviceEntry();
+    if (webEntry && !devices.some(d => d.serial === webEntry.serial)) {
+      devices = [webEntry, ...devices];
     }
+    refreshDeviceList(devices);
   };
 
   function refreshDeviceList(devices) {
@@ -179,19 +235,22 @@ function renderConnectPage(container) {
 
     let html = '';
     for (const dev of connected) {
+      const isWebUSB = dev.transport === 'webusb';
       const isUSB = dev.usb === 'usb';
+      const kind = isWebUSB ? 'USB 直连' : (isUSB ? 'USB ADB' : '无线 ADB');
+      const disconnectCall = isWebUSB ? 'disconnectWebUSB()' : `disconnectDevice('${dev.serial}')`;
       html += `
         <div class="device-item">
-          <div class="device-icon">📱</div>
+          <div class="device-icon">${isWebUSB ? '🔌' : '📱'}</div>
           <div class="device-info">
             <div class="address">${dev.serial}</div>
             <div class="meta">
-              <span class="status-badge connected">✓ 已连接 · ${isUSB ? 'USB ADB' : '无线 ADB'}</span>
+              <span class="status-badge connected">✓ 已连接 · ${kind}</span>
               ${dev.model ? `<span style="margin-left:8px;">${dev.model}</span>` : ''}
             </div>
           </div>
           <div class="actions">
-            <button class="btn btn-secondary btn-small" onclick="disconnectDevice('${dev.serial}')">断开</button>
+            <button class="btn btn-secondary btn-small" onclick="${disconnectCall}">断开</button>
             <button class="btn btn-primary btn-small" onclick="openDevice('${dev.serial}')">打开</button>
           </div>
         </div>
@@ -215,6 +274,21 @@ function renderConnectPage(container) {
     list.innerHTML = html;
     connectedDevice = connected.length > 0 ? connected[0] : null;
   }
+
+  // 根据浏览器能力初始化 WebUSB 卡片
+  (function initWebUSB() {
+    const status = document.getElementById('webusb-status');
+    const btn = document.getElementById('webusb-btn');
+    if (!window.WebADB || !WebADB.supported) {
+      if (status) status.textContent = '当前浏览器不支持 WebUSB（需 Chrome / Edge + HTTPS/localhost）';
+      if (btn) { btn.disabled = true; btn.textContent = '不支持'; }
+    } else if (WebADB.serial) {
+      if (status) {
+        status.textContent = `已直连 ${WebADB.info?.model || WebADB.serial}`;
+        status.style.color = 'var(--success)';
+      }
+    }
+  })();
 
   // Auto refresh every 5s
   refreshTimer = setInterval(refreshFromAPI, 5000);

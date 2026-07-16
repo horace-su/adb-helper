@@ -66,6 +66,10 @@ function renderControlPage(container) {
 
   window.startStream = async () => {
     if (streaming) return;
+    if (window.WebADB && WebADB.owns(serial)) {
+      showToast('直连模式暂不支持实时投屏（需 WebSocket 后端），可用「截图」或后端模式', 'info');
+      return;
+    }
     streaming = true;
 
     document.getElementById('btn-start').disabled = true;
@@ -194,7 +198,17 @@ function renderControlPanelPage(container) {
   };
 
   window.takeScreenshot = async () => {
-    window.open(API.getDownloadUrl ? `/api/control/screenshot?serial=${encodeURIComponent(serial)}` : '', '_blank');
+    if (window.WebADB && WebADB.owns(serial)) {
+      showToast('截图中...', 'info');
+      const r = await WebADB.screenshot();
+      if (r.success) {
+        window.open(r.url, '_blank');
+      } else {
+        showToast('截图失败: ' + (r.error || ''), 'error');
+      }
+      return;
+    }
+    window.open(`/api/control/screenshot?serial=${encodeURIComponent(serial)}`, '_blank');
     showToast('截图中...', 'info');
   };
 
