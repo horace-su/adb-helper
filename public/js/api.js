@@ -4,7 +4,14 @@
 const API = {
   base: '/api',
 
+  // 纯 WebUSB 静态模式：不打后端。WebUSB 设备的调用会被 webadb.js 的 patchAPI
+  // 改道到 WebADB；其余（无线/局域网等需后端的）在此直接短路返回失败。
+  get staticMode() { return !!(window.APP_CONFIG && window.APP_CONFIG.STATIC); },
+
   async request(method, path, body) {
+    if (this.staticMode) {
+      return { success: false, error: '纯 WebUSB 静态模式：该操作需要后端服务' };
+    }
     const opts = {
       method,
       headers: { 'Content-Type': 'application/json' },
@@ -21,6 +28,9 @@ const API = {
   },
 
   async upload(path, formData) {
+    if (this.staticMode) {
+      return { success: false, error: '纯 WebUSB 静态模式：该操作需要后端服务' };
+    }
     try {
       const res = await fetch(this.base + path, {
         method: 'POST',
@@ -79,6 +89,8 @@ class WSClient {
   }
 
   connect() {
+    // 纯静态模式无后端，不建立 WebSocket（避免每 3 秒空重连）
+    if (window.APP_CONFIG && window.APP_CONFIG.STATIC) return;
     if (this.ws && this.ws.readyState === WebSocket.OPEN) return;
 
     const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';

@@ -54,8 +54,10 @@ ya-webadb (Tango ADB) 通过 **Server Transport** 模式连接到系统 ADB Serv
 
 | 模式 | 传输 | 是否需要后端 | 适用 |
 |------|------|--------------|------|
-| **后端模式**（默认） | 浏览器 → Node → ADB Server (TCP 5037) | 需要（后端须挨着设备） | USB / 无线 / 配对，功能完整，可远程 |
-| **USB 直连**（WebUSB） | 浏览器 → `@yume-chan/adb-daemon-webusb` → 设备 adbd | 不需要 | 纯静态页（如 GitHub Pages）本机单机版演示 |
+| **后端模式**（默认，`STATIC=false`） | 浏览器 → Node → ADB Server (TCP 5037) | 需要（后端须挨着设备） | USB / 无线 / 配对，功能完整，可远程 |
+| **纯 WebUSB 静态模式**（`STATIC=true`） | 浏览器 → `@yume-chan/adb-daemon-webusb` → 设备 adbd | 不需要 | 纯静态页（GitHub Pages），单机 USB 直连全功能 |
+
+运行模式由 `public/js/config.js` 的 `window.APP_CONFIG.STATIC` 决定：本地随 Node 后端启动时为 `false`（全功能）；GitHub Pages 部署时由 CI（`.github/workflows/deploy-pages.yml`）改写为 `true`。静态模式下不发起任何 `/api` 请求、不建立 WebSocket，页面只走 WebUSB，后端相关的连接卡片（局域网扫描 / 经后端 USB / 无线连接 / 配对）自动隐藏。
 
 USB 直连基于 Tango 的 **WebUSB Backend**，前端运行时从 esm.sh 动态加载模块（见 `public/js/webadb.js`），浏览器直接和设备 adbd 用 USB 通信。连接成功后，`webadb.js` 会拦截 `API.*` 调用：当操作的是当前直连设备时就地用 WebUSB 实现，返回结构与后端一致，各功能页无需改动。
 
@@ -130,6 +132,6 @@ adb-helper/
 
 ## 设计参考
 
-UI 设计参考「公众号·沐雨花飞蝶」的 ADB助手产品海报，紫色主题、卡片式布局。
+UI 设计采用紫色主题、卡片式布局。
 
 ADB 协议实现参考 [ya-webadb](https://github.com/yume-chan/ya-webadb) (Tango ADB) by yume-chan — 纯 TypeScript 的 ADB 客户端实现，支持 WebUSB、Node.js 和 Electron。

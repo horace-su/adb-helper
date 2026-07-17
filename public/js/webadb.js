@@ -59,17 +59,55 @@ const WebADB = {
     return this._mods;
   },
 
-  async connect() {
+  async _manager() {
+    const { Manager } = await this._load();
+    const manager = Manager.BROWSER;
+    if (!manager) throw new Error('WebUSB 不可用（非安全上下文？）');
+    return manager;
+  },
+
+  // 弹出浏览器设备选择框，授权一个设备（仅授权，不建立连接）。
+  // 对应 app.webadb.com 的「Add」：授权后设备进入「可用设备」列表。
+  async requestDevice() {
     if (!this.supported) {
       throw new Error('当前浏览器不支持 WebUSB，请用 Chrome / Edge，并通过 HTTPS 或 localhost 访问');
     }
-    const { Adb, AdbDaemonTransport, Manager, CredentialStore } = await this._load();
-
-    const manager = Manager.BROWSER;
-    if (!manager) throw new Error('WebUSB 不可用（非安全上下文？）');
-
+    const manager = await this._manager();
     const device = await manager.requestDevice();
     if (!device) throw new Error('已取消：未选择设备');
+    return { serial: device.serial, name: device.name };
+  },
+
+  // 静默列出已授权设备（不弹框），用于进页面时恢复 / 展示「可用设备」。
+  async listAuthorized() {
+    if (!this.supported) return [];
+    try {
+      const manager = await this._manager();
+      const devices = await manager.getDevices();
+      return devices.map((d) => ({ serial: d.serial, name: d.name }));
+    } catch {
+      return [];
+    }
+  },
+
+  // 建立 ADB 连接。传入 serial 时连接指定的已授权设备（对应「可用设备」里的
+  // Connect）；不传则弹框让用户现场选择（兼容旧的一步式调用）。
+  async connect(targetSerial) {
+    if (!this.supported) {
+      throw new Error('当前浏览器不支持 WebUSB，请用 Chrome / Edge，并通过 HTTPS 或 localhost 访问');
+    }
+    const { Adb, AdbDaemonTransport, CredentialStore } = await this._load();
+    const manager = await this._manager();
+
+    let device;
+    if (targetSerial) {
+      const devices = await manager.getDevices();
+      device = devices.find((d) => d.serial === targetSerial);
+      if (!device) throw new Error('设备未授权或已拔出，请重新「添加」');
+    } else {
+      device = await manager.requestDevice();
+      if (!device) throw new Error('已取消：未选择设备');
+    }
 
     let connection;
     try {

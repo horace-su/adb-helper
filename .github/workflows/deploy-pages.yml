@@ -32,6 +32,10 @@ jobs:
           # Auto-enable Pages (source = GitHub Actions) on the first run
           enablement: true
 
+      # Pages 上没有后端：切到纯 WebUSB 静态模式，不打任何 /api，也不开 WebSocket
+      - name: Enable static (WebUSB-only) mode
+        run: 'echo "window.APP_CONFIG = { STATIC: true };" > public/js/config.js'
+
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
